@@ -11,6 +11,12 @@ const context = await chromium.launchPersistentContext('', {
   args: ['--disable-extensions-except=' + extension, '--load-extension=' + extension]
 });
 const server = createServer((req,res) => {
+  if (req.url === '/asset') {
+    res.writeHead(200, {'Content-Type':'text/plain','Cache-Control':'no-store',
+                        'Access-Control-Allow-Origin':'*'});
+    res.end('local fixture');
+    return;
+  }
   res.writeHead(200, {'Content-Type':'text/html', 'Cache-Control':'no-store'});
   res.end('<title>Fixture</title><h1>Local test page</h1>');
 });
@@ -73,19 +79,25 @@ try {
 
   // Test the page-level exception with a loopback-only copy of the ad rule.
   // Its destination is localhost, a different site from the 127.0.0.1 page.
+  const resource = fixture.replace('127.0.0.1','localhost') + 'asset';
+  async function loadAsset() {
+    return site.evaluate(async url => {
+      try { const res = await fetch(url, {cache:'no-store'}); return await res.text() === 'local fixture'; }
+      catch { return false; }
+    },resource);
+  }
+  site.on('requestfailed', req=>console.log('Fixture request failed:',req.url(),req.failure()));
+  site.on('console', msg=>{ if(msg.type()==='error') console.log(msg.text()); });
+  assert.ok(await loadAsset(),'The cross-origin local fixture works before applying the test rule.');
   await options.evaluate(async () => {
     const [adRule] = (await chrome.declarativeNetRequest.getDynamicRules()).filter(r=>r.priority===1);
     adRule.id = 9999;
     adRule.condition.requestDomains = ['localhost'];
     await chrome.declarativeNetRequest.updateDynamicRules({addRules:[adRule]});
   });
-  const resource = fixture.replace('127.0.0.1','localhost') + 'asset';
-  async function loadAsset() {
-    return site.evaluate(async url => {
-      try { await fetch(url, {mode:'no-cors',cache:'no-store'}); return true; }
-      catch { return false; }
-    },resource);
-  }
+  // Navigate after changes so Chromium evaluates the page exception on a fresh document.
+  await site.goto(fixture + 'after-rule-installation');
+  assert.deepEqual(await matched(resource,'xmlhttprequest',fixture),['block']);
   assert.ok(await loadAsset(),'An allowed page can load a simulated third-party ad.');
   await save('localhost','block');
   await site.reload();
