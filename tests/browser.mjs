@@ -153,6 +153,24 @@ try {
   assert.deepEqual(await options.evaluate(()=>chrome.declarativeNetRequest.getSessionRules()),[]);
   console.log('Passed temporary block, saved allow rule, reload, pause, resume and popup cancellation.');
 
+  // Exercise the popup's quick-start control. In a standalone extension tab
+  // Chromium grants no toolbar gesture, so only its activeTab response is stubbed.
+  const quick = await context.newPage();
+  await quick.addInitScript(url => {
+    if (location.protocol === 'chrome-extension:') chrome.tabs.query = async () => [{id:100,url}];
+  },fixture);
+  await quick.goto('chrome-extension://' + root + '/popup.html');
+  await quick.locator('#startFocus').click({timeout:6000});
+  await quick.locator('#endFocus').waitFor();
+  assert.match(await quick.locator('#remaining').textContent(),/^2[45]:[0-5][0-9]$/);
+  assert.match(await quick.locator('#explanation').textContent(),/Blocked by Focus mode/);
+  await assert.rejects(site.goto(fixture+'quick'), /ERR_BLOCKED_BY_CLIENT/);
+  await quick.locator('#endFocus').click();
+  await quick.locator('#startFocus').waitFor();
+  await quick.close();
+  await site.goto(fixture+'after-quick');
+  console.log('Passed popup quick start with simulated active tab and real Chrome rules.');
+
   // Simulate a timer that elapsed during sleep and trigger a real Chrome alarm.
   await focus('expired.example',50);
   await popup.close();
@@ -186,11 +204,16 @@ try {
   await save('games.example','block');
   await save('learn.games.example','allow');
   await save('promos.example','block');
-  await options.fill('#focusSites','social.example, video.example');
-  await options.locator('h1').click();
+  await options.reload();
+  await options.getByText('learn.games.example',{exact:true}).waitFor();
   await options.mouse.move(0,0);
   await mkdir('artifacts',{recursive:true});
+  await options.fill('#focusSites','social.example, video.example');
+  await options.locator('h1').click();
+  await options.screenshot({path:'artifacts/setup.png'});
+  await options.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
   await options.screenshot({path:'artifacts/domain-rules.png'});
+  await options.evaluate(()=>window.scrollTo(0,0));
   await focus('social.example, video.example',25);
   await options.mouse.move(0,0);
   await options.getByText('Active',{exact:true}).waitFor();
