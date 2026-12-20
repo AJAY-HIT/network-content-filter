@@ -1,0 +1,23 @@
+name: Bug report
+description: Report a reproducible problem in Sieve.
+body:
+  - type: markdown
+    attributes:
+      value: "Use reserved domains and localhost fixtures. Avoid real browsing history and justify any new permissions. For security concerns, follow SECURITY.md."
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use the smallest example that demonstrates the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and observed behavior
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Version or commit, operating system and runtime or browser

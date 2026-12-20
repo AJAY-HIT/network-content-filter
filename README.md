@@ -59,3 +59,7 @@ npm run test:browser
 ```
 
 The browser suite loads the actual extension into a temporary Chromium profile. It exercises the settings and popup, checks hypothetical ad requests with Chrome's rule matcher, and tests blocked and permitted navigation on a loopback HTTP server. No ad servers are contacted by the test fixtures.
+
+## Community and license
+
+[How to contribute](CONTRIBUTING.md) · [Report a security concern](SECURITY.md) · [MIT license](LICENSE)
