@@ -108,3 +108,26 @@ ul { padding:12px 0 0 20px; color:var(--muted); font-size:13px }
   .local { font-size:11px }
 }
 @media(prefers-reduced-motion:reduce) { * { transition:none!important } }
+.focus-panel { background:linear-gradient(120deg,#f1fbe5,#e5f4ec); border-color:#c9e3c1 }
+.focus-panel h2 { display:flex; align-items:center; gap:10px; font-size:20px }
+.clock { display:inline-block; width:20px; height:20px; border:2px solid var(--green); border-radius:50%; position:relative }
+.clock::after { content:""; position:absolute; left:7px; top:3px; width:4px; height:5px; border:solid var(--green); border-width:0 0 2px 2px; transform:skewY(20deg) }
+.tag { font-weight:650; font-size:12px; color:#165c46; padding:4px 10px; background:#fff; border-radius:16px }
+#focusForm label { display:block; font-weight:500; margin-top:12px; font-size:14px }
+#focusForm .inputs { margin-top:8px }
+#remaining { font-variant-numeric:tabular-nums; font-size:40px; letter-spacing:-.04em }
+.options #session .row { margin:14px 0 8px }
+#targets { font-weight:650; color:var(--ink); overflow-wrap:anywhere }
+#sessionNote { margin-top:5px }
+#focusNotice:not(:empty) { margin-top:9px; font-size:13px; color:var(--green) }
+#focusNotice.error { color:var(--red) }
+.popup #quickFocus { padding:12px }
+.popup #startFocus { width:100% }
+.popup #remaining { font-size:21px }
+.popup #endFocus { font-size:12px; padding:6px 10px }
+.popup #session .row + .row { margin-top:7px }
+@media(max-width:620px) {
+  #focusForm .inputs { flex-wrap:wrap }
+  #focusSites { flex-basis:100% }
+  #startFocus { flex:1 }
+}

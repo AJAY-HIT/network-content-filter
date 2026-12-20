@@ -33,6 +33,13 @@
       <button class="link" id="remove" hidden>Remove this rule</button>
     </div>
   </section>
+  <section id="quickFocus" class="panel focus-panel" hidden>
+    <button id="startFocus" class="primary">Block this site for 25 min</button>
+    <div id="session" hidden>
+      <div class="row"><small id="focusTag">Focus mode</small><strong role="timer" id="remaining"></strong></div>
+      <div class="row"><span id="targets"></span><button id="endFocus">End session</button></div>
+    </div>
+  </section>
   <p role="status" id="notice"></p>
   <button id="reload" class="primary" hidden>Reload this tab</button>
   <div class="foot"><span id="counts"></span><span>Local only</span></div>

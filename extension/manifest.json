@@ -2,10 +2,10 @@
   "manifest_version": 3,
   "name": "Sieve — Network Content Filter",
   "short_name": "Sieve",
-  "description": "Block sites, filter common third-party ad domains, and allow trusted sites. Rules stay in this Chrome profile.",
-  "version": "1.0.0",
+  "description": "Block sites for a focus session or with saved rules. Filter third-party ads and allow trusted sites. Settings stay local.",
+  "version": "1.1.0",
   "minimum_chrome_version": "120",
-  "permissions": ["declarativeNetRequest", "storage", "activeTab"],
+  "permissions": ["declarativeNetRequest", "storage", "activeTab", "alarms"],
   "background": { "service_worker": "worker.js", "type": "module" },
   "action": {
     "default_popup": "popup.html",

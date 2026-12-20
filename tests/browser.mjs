@@ -2,6 +2,7 @@
 // No traffic is sent to advertised domains. Those checks use hypothetical requests.
 import {chromium} from 'playwright';
 import {resolve} from 'node:path';
+import {mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import assert from 'node:assert/strict';
 
@@ -120,6 +121,87 @@ try {
   assert.equal(await popup.locator('#counts').innerText(),'2 blocked · 2 allowed');
   assert.deepEqual(errors,[]);
   console.log('Passed popup rendering.');
+
+  const focus = async (sites, minutes) => {
+    await options.fill('#focusSites',sites);
+    await options.selectOption('#minutes',String(minutes));
+    await options.click('#startFocus');
+    await options.locator('#endFocus').waitFor({timeout:6000});
+  };
+  await focus('127.0.0.1, news.example',15);
+  await popup.locator('#endFocus').waitFor();
+  assert.equal(await popup.locator('#targets').textContent(),'2 sites');
+  await assert.rejects(site.goto(fixture+'focus'), /ERR_BLOCKED_BY_CLIENT/);
+  const saved = await options.evaluate(async () => (await chrome.storage.local.get('policy')).policy);
+  assert.ok(!('focus' in saved));
+  assert.equal(saved.entries.find(e=>e.host==='127.0.0.1').mode,'allow');
+  const alarm = await options.evaluate(()=>chrome.alarms.get('sieve-focus-end'));
+  assert.ok(alarm && alarm.scheduledTime > Date.now());
+  await options.reload();
+  await options.locator('#endFocus').waitFor();
+  assert.match(await options.locator('#remaining').textContent(),/^1[45]:[0-5][0-9]$/);
+  await options.click('#enabled');
+  await options.getByText('Paused',{exact:true}).waitFor();
+  await site.goto(fixture+'paused');
+  await options.click('#enabled');
+  await options.getByText('Active',{exact:true}).waitFor();
+  await assert.rejects(site.goto(fixture+'resumed'), /ERR_BLOCKED_BY_CLIENT/);
+  await popup.click('#endFocus');
+  await options.locator('#focusSites').waitFor();
+  await site.goto(fixture+'after-focus');
+  assert.equal(await site.title(),'Fixture');
+  assert.deepEqual(await options.evaluate(()=>chrome.declarativeNetRequest.getSessionRules()),[]);
+  console.log('Passed temporary block, saved allow rule, reload, pause, resume and popup cancellation.');
+
+  // Simulate a timer that elapsed during sleep and trigger a real Chrome alarm.
+  await focus('expired.example',50);
+  await popup.close();
+  await options.goto('about:blank');
+  await worker.evaluate(async () => {
+    const {focus}=await chrome.storage.session.get('focus');
+    await chrome.storage.session.set({focus:{...focus,until:Date.now()-1500}});
+    await chrome.alarms.create('sieve-focus-end',{when:Date.now()+1200});
+  });
+  await worker.evaluate(async () => {
+    const deadline=Date.now()+10000;
+    while (Date.now()<deadline) {
+      if (!(await chrome.storage.session.get('focus')).focus &&
+          !(await chrome.declarativeNetRequest.getSessionRules()).length &&
+          !(await chrome.alarms.get('sieve-focus-end'))) return;
+      await new Promise(resolve=>setTimeout(resolve,120));
+    }
+    throw new Error('Alarm failed to remove the temporary block.');
+  });
+  await options.goto('chrome-extension://' + root + '/options.html');
+  console.log('Passed expiry cleanup.');
+
+  // Capture the actual extension UI with invented domains in the temporary profile.
+  await options.setViewportSize({width:1280,height:800});
+  await options.evaluate(async () => {
+    for (const {host} of (await chrome.storage.local.get('policy')).policy.entries)
+      await chrome.runtime.sendMessage({type:'remove',host});
+    await chrome.runtime.sendMessage({type:'toggle',key:'ads',value:true});
+  });
+  await options.reload();
+  await save('games.example','block');
+  await save('learn.games.example','allow');
+  await save('promos.example','block');
+  await options.fill('#focusSites','social.example, video.example');
+  await options.locator('h1').click();
+  await options.mouse.move(0,0);
+  await mkdir('artifacts',{recursive:true});
+  await options.screenshot({path:'artifacts/domain-rules.png'});
+  await focus('social.example, video.example',25);
+  await options.mouse.move(0,0);
+  await options.getByText('Active',{exact:true}).waitFor();
+  await options.screenshot({path:'artifacts/focus-mode.png'});
+  for (const width of [1280,901,560,375]) {
+    await options.setViewportSize({width,height:800});
+    assert.ok(await options.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),
+      'No horizontal overflow at '+width);
+  }
+  assert.deepEqual(errors,[]);
+  console.log('Passed focus UI layout and captured store previews.');
 } finally {
   await context.close();
   server.close();

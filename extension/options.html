@@ -18,6 +18,32 @@
   <p class="intro">Control which sites can load in this Chrome profile.</p>
   <div class="layout">
     <div class="workspace">
+      <section class="panel focus-panel" aria-labelledby="focusTitle">
+        <div class="row">
+          <h2 id="focusTitle"><span class="clock" aria-hidden="true"></span>Focus mode</h2>
+          <span class="tag" id="focusTag">Temporary</span>
+        </div>
+        <form id="focusForm">
+          <label class="help" for="focusSites">Block these sites and subdomains for one session</label>
+          <div class="inputs">
+            <input type="text" id="focusSites" required placeholder="social.example, video.example" maxlength="4096"
+              autocomplete="off" autocapitalize="off" spellcheck="false">
+            <select id="minutes" aria-label="Focus duration">
+              <option value="15">15 min</option>
+              <option value="25" selected>25 min</option>
+              <option value="50">50 min</option>
+            </select>
+            <button id="startFocus" class="primary" disabled>Start focus</button>
+          </div>
+          <p class="help" id="focusHelp">Separate up to 20 domains with commas. Focus overrides saved exceptions.</p>
+        </form>
+        <div id="session" hidden>
+          <div class="row"><strong role="timer" id="remaining"></strong><button id="endFocus">End session</button></div>
+          <p id="targets"></p>
+          <p id="sessionNote" class="help"></p>
+        </div>
+        <p id="focusNotice" role="status"></p>
+      </section>
       <section class="panel">
         <form id="add">
           <label for="host">Add a domain</label>

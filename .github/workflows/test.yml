@@ -19,3 +19,14 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test the unpacked Chrome extension
         run: npm run test:browser
+      - name: Package the tested extension
+        run: |
+          (cd extension && zip -X -r ../artifacts/sieve-1.1.0.zip .)
+          unzip -t artifacts/sieve-1.1.0.zip
+          unzip -p artifacts/sieve-1.1.0.zip manifest.json | jq -e '.version == "1.1.0" and .manifest_version == 3'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sieve-preview
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14

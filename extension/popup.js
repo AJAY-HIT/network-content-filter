@@ -24,6 +24,8 @@ const send = controller(policy => {
   $('state').textContent = policy.enabled ? 'Filtering on' : 'Filtering paused';
   const blocked = policy.entries.filter(e => e.mode === 'block').length;
   $('counts').textContent = blocked + ' blocked · ' + (policy.entries.length - blocked) + ' allowed';
+  $('quickFocus').hidden = !policy.focus && (!host || !policy.enabled);
+  $('startFocus').hidden = Boolean(policy.focus);
   if (!host) {
     $('explanation').textContent = 'Open a regular web page or use Manage rules to add a domain.';
     return;
@@ -34,6 +36,9 @@ const send = controller(policy => {
   const reason = entry ? label + (exact ? ' by your site rule.' : ' by the rule for ' + entry.host + '.')
     : 'No custom rule applies to this site.';
   $('explanation').textContent = policy.enabled ? reason : 'Rules are paused. ' + (entry ? label + ' when resumed.' : reason);
+  if (policy.enabled && policy.focus?.hosts.some(h => host === h || host.endsWith('.' + h))) {
+    $('explanation').textContent = 'Blocked by Focus mode. Changes to saved rules apply when it ends.';
+  }
   $('remove').hidden = !exact;
   for (const mode of ['block','allow']) {
     $(mode).disabled = exact && entry.mode === mode;
@@ -43,6 +48,8 @@ for (const mode of ['block','allow','remove']) {
   $(mode).onclick = () => send({type: mode === 'remove' ? 'remove' : 'put', host, mode},
     'Rule saved. Reload to see the change.');
 }
+$('startFocus').onclick = () => send({type:'startFocus',sites:host,minutes:25},
+  'Focus started. Reload to block this page.');
 new MutationObserver(() => {
   $('reload').hidden = !host || $('notice').classList.contains('error');
 }).observe($('notice'), {childList:true});
