@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sieve · Site controls</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body class="popup">
+<header><div class="brand"><img src="icons/48.png" alt="">Sieve</div>
+  <button class="link" id="manage">Manage rules ↗</button>
+</header>
+<main>
+  <section class="panel dark">
+    <label class="row">
+      <span><small>NETWORK FILTER</small><strong id="state">Checking…</strong></span>
+      <input id="enabled" type="checkbox" role="switch" aria-label="Network filtering" disabled>
+    </label>
+    <div class="divider"></div>
+    <label class="row"><span>Block third-party ads</span>
+      <input id="ads" type="checkbox" role="switch" disabled>
+    </label>
+  </section>
+  <section class="panel">
+    <small>CURRENT SITE</small>
+    <h1 id="site">Reading tab…</h1>
+    <p id="explanation"></p>
+    <div id="choices" hidden>
+      <div class="buttons">
+        <button id="block" class="danger">Block site</button>
+        <button id="allow" class="safe">Allow site</button>
+      </div>
+      <button class="link" id="remove" hidden>Remove this rule</button>
+    </div>
+  </section>
+  <p role="status" id="notice"></p>
+  <button id="reload" class="primary" hidden>Reload this tab</button>
+  <div class="foot"><span id="counts"></span><span>Local only</span></div>
+</main>
+</body>
+</html>

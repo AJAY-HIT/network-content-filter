@@ -1,0 +1,114 @@
+// Run an unpacked extension in a temporary Chromium profile.
+// No traffic is sent to advertised domains. Those checks use hypothetical requests.
+import {chromium} from 'playwright';
+import {resolve} from 'node:path';
+import {createServer} from 'node:http';
+import assert from 'node:assert/strict';
+
+const extension = resolve('extension');
+const context = await chromium.launchPersistentContext('', {
+  channel: 'chromium', headless: true,
+  args: ['--disable-extensions-except=' + extension, '--load-extension=' + extension]
+});
+const server = createServer((req,res) => {
+  res.writeHead(200, {'Content-Type':'text/html', 'Cache-Control':'no-store'});
+  res.end('<title>Fixture</title><h1>Local test page</h1>');
+});
+try {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const fixture = 'http://127.0.0.1:' + server.address().port + '/';
+  const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
+  const root = new URL(worker.url()).host;
+  const options = await context.newPage();
+  const errors = [];
+  options.on('pageerror', err => errors.push(err.message));
+  await options.goto('chrome-extension://' + root + '/options.html');
+  const rules = () => options.evaluate(() => chrome.declarativeNetRequest.getDynamicRules());
+  async function waitForRules(count) {
+    await options.waitForFunction(async expected =>
+      (await chrome.declarativeNetRequest.getDynamicRules()).length === expected, count,
+      {timeout:8000});
+  }
+  async function save(host,mode) {
+    await options.fill('#host',host);
+    await options.selectOption('#mode',mode);
+    await options.click('#save');
+    await options.waitForFunction(() => document.querySelector('#host').value === '' ||
+      document.querySelector('#notice').classList.contains('error'));
+    assert.equal(await options.locator('#notice.error').count(),0,await options.locator('#notice').innerText());
+  }
+  async function matched(url, type, initiator) {
+    return options.evaluate(async request => {
+      const result = await chrome.declarativeNetRequest.testMatchOutcome(request);
+      const ids = result.matchedRules.map(m => m.ruleId);
+      const all = await chrome.declarativeNetRequest.getDynamicRules();
+      return all.filter(r => ids.includes(r.id)).map(r=>r.action.type);
+    }, {url, type, ...(initiator ? {initiator} : {})});
+  }
+  await waitForRules(1);
+  const ad = 'https://ads.doubleclick.net/test.js';
+  assert.deepEqual(await matched(ad,'script','https://news.example/'),['block']);
+  assert.deepEqual(await matched(ad,'main_frame'),[]);
+  assert.deepEqual(await matched(ad,'script','https://doubleclick.net/'),[]);
+  console.log('Passed third-party ad matching and main-frame exclusions.');
+
+  await save('example.com','block');
+  await save('https://DOCS.example.com/guide','allow');
+  assert.deepEqual(await matched('https://other.example.com/','main_frame'),['block']);
+  assert.deepEqual(await matched('https://docs.example.com/','main_frame'),['allowAllRequests']);
+  assert.deepEqual(await matched('https://notexample.com/','main_frame'),[]);
+  await options.reload();
+  await options.getByText('docs.example.com',{exact:true}).waitFor();
+  console.log('Passed inherited domain rules, exceptions and saved settings.');
+
+  const site = await context.newPage();
+  await site.goto(fixture);
+  await save('127.0.0.1','block');
+  await assert.rejects(site.goto(fixture+'blocked'), /ERR_BLOCKED_BY_CLIENT/);
+  await options.getByRole('button',{name:'Allow 127.0.0.1',exact:true}).click();
+  await options.getByRole('button',{name:'Block 127.0.0.1',exact:true}).waitFor();
+  await site.goto(fixture+'permitted');
+  assert.equal(await site.title(),'Fixture');
+  console.log('Passed blocked and allowed navigation to a local HTTP server.');
+
+  // Test the page-level exception with a loopback-only copy of the ad rule.
+  // Its destination is localhost, a different site from the 127.0.0.1 page.
+  await options.evaluate(async () => {
+    const [adRule] = (await chrome.declarativeNetRequest.getDynamicRules()).filter(r=>r.priority===1);
+    adRule.id = 9999;
+    adRule.condition.requestDomains = ['localhost'];
+    await chrome.declarativeNetRequest.updateDynamicRules({addRules:[adRule]});
+  });
+  const resource = fixture.replace('127.0.0.1','localhost') + 'asset';
+  async function loadAsset() {
+    return site.evaluate(async url => {
+      try { await fetch(url, {mode:'no-cors',cache:'no-store'}); return true; }
+      catch { return false; }
+    },resource);
+  }
+  assert.ok(await loadAsset(),'An allowed page can load a simulated third-party ad.');
+  await save('localhost','block');
+  await site.reload();
+  assert.equal(await loadAsset(),false,'A manual resource block overrides the page exception.');
+  await options.click('#enabled');
+  await waitForRules(0);
+  await site.reload();
+  assert.ok(await loadAsset(),'Paused filtering allows the resource again.');
+  await options.click('#enabled');
+  await waitForRules(9);
+  await options.click('#ads');
+  await waitForRules(8);
+  assert.ok((await rules()).every(rule=>rule.priority>1));
+  console.log('Passed page exceptions, manual block precedence, pause and ad toggle.');
+
+  const popup = await context.newPage();
+  popup.on('pageerror', err=>errors.push(err.message));
+  await popup.goto('chrome-extension://' + root + '/popup.html');
+  await popup.getByText('Filtering on',{exact:true}).waitFor();
+  assert.equal(await popup.locator('#counts').innerText(),'2 blocked · 2 allowed');
+  assert.deepEqual(errors,[]);
+  console.log('Passed popup rendering.');
+} finally {
+  await context.close();
+  server.close();
+}

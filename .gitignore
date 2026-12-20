@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+*.zip
+.env
+*.pem
+*.crx
+coverage/
+playwright-report/
+test-results/

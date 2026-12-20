@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sieve · Domain rules</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="options.js"></script>
+</head>
+<body class="options">
+<header><div class="wrap row">
+  <div class="brand"><img src="icons/48.png" alt="">Sieve</div>
+  <span class="local">Saved on this device</span>
+</div></header>
+<main class="wrap">
+  <small>NETWORK CONTENT FILTER</small>
+  <h1>Domain rules</h1>
+  <p class="intro">Control which sites can load in this Chrome profile.</p>
+  <div class="layout">
+    <div class="workspace">
+      <section class="panel">
+        <form id="add">
+          <label for="host">Add a domain</label>
+          <div class="inputs">
+            <input type="text" id="host" placeholder="example.com" maxlength="4096" required
+              autocomplete="off" autocapitalize="off" spellcheck="false">
+            <select id="mode" aria-label="Rule type">
+              <option value="block">Block</option>
+              <option value="allow">Allow</option>
+            </select>
+            <button class="primary" id="save" disabled>Save rule</button>
+          </div>
+          <p class="help">Paste a URL or enter a hostname. Rules include subdomains. The closest match wins.</p>
+        </form>
+        <p id="notice" role="status"></p>
+      </section>
+      <section class="panel list">
+        <div id="filters" role="group" aria-label="Filter domain list">
+          <button data-mode="all" aria-pressed="true">All <span id="total">0</span></button>
+          <button data-mode="block" aria-pressed="false">Blocked <span id="blocked">0</span></button>
+          <button data-mode="allow" aria-pressed="false">Allowed <span id="allowed">0</span></button>
+        </div>
+        <input id="search" type="search" aria-label="Search domains" placeholder="Search domains…" autocomplete="off">
+        <div id="entries"></div>
+        <div id="empty" hidden><div class="emptyMark" aria-hidden="true">≡</div>
+          <strong id="emptyTitle"></strong><p id="emptyBody"></p>
+        </div>
+      </section>
+    </div>
+    <aside>
+      <section class="panel dark">
+        <small>FILTER SETTINGS</small>
+        <label class="row"><span>Network filtering</span>
+          <input type="checkbox" role="switch" id="enabled" disabled>
+        </label>
+        <div class="divider"></div>
+        <label class="row"><span>Block third-party ads</span>
+          <input type="checkbox" role="switch" id="ads" disabled>
+        </label>
+        <p id="summary"></p>
+      </section>
+      <section class="panel guide">
+        <h2>How rules work</h2>
+        <p><b>Block</b> prevents navigation and embedded requests to a domain.</p>
+        <p><b>Allow</b> permits a domain and turns off the built-in ad filter on its pages. Your other blocked domains stay blocked.</p>
+        <p><b>Example</b> — block example.com and allow docs.example.com to keep just the docs accessible.</p>
+        <p>Reload open pages after changing rules.</p>
+        <details><summary id="adTitle">Built-in ad list</summary><ul id="adList"></ul></details>
+      </section>
+    </aside>
+  </div>
+</main>
+</body>
+</html>
